@@ -1,6 +1,7 @@
 from dash import html
-
-def crear_layout():
-    return html.Div([
-        html.H1("Presentación Financiera")
-    ])
+from dash import dcc
+from dash import dash_table
+from layouts.estilos import (
+    estilo_tab,
+    estilo_tab_seleccionada
+)
