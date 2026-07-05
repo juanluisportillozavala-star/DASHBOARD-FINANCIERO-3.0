@@ -1,6 +1,6 @@
+flask
 dash
-plotly
 pandas
+plotly
 openpyxl
 gunicorn
-flask
