@@ -9,7 +9,7 @@ import os
 
 # ==================== CONFIGURACIÓN DEL LOGO ====================
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PATH_DEL_LOGO = os.path.join(BASE_DIR, "assets", "Logo.png")
+PATH_DEL_LOGO = os.path.join(BASE_DIR, "assets", "logo.png")
 
 def encode_image(path):
     try:
