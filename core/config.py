@@ -6,7 +6,7 @@ Constantes globales, catálogos contables y utilidades compartidas por todos los
 
 import base64
 import os
-
+import re
 # ==================== CONFIGURACIÓN DEL LOGO ====================
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH_DEL_LOGO = os.path.join(BASE_DIR, "assets", "logo.png")
@@ -20,22 +20,78 @@ def encode_image(path):
 
 logo_base64 = encode_image(PATH_DEL_LOGO)
 
-
 # ==================== DICCIONARIO DE MESES ====================
+
 MESES_ORDEN = {
-    'ENERO': 1, 'FEBRERO': 2, 'MARZO': 3, 'ABRIL': 4,
-    'MAYO': 5, 'JUNIO': 6, 'JULIO': 7, 'AGOSTO': 8,
-    'SEPTIEMBRE': 9, 'OCTUBRE': 10, 'NOVIEMBRE': 11, 'DICIEMBRE': 12
+    'ENERO': 1,
+    'FEBRERO': 2,
+    'MARZO': 3,
+    'ABRIL': 4,
+    'MAYO': 5,
+    'JUNIO': 6,
+    'JULIO': 7,
+    'AGOSTO': 8,
+    'SEPTIEMBRE': 9,
+    'OCTUBRE': 10,
+    'NOVIEMBRE': 11,
+    'DICIEMBRE': 12
+}
+
+MESES_ABREVIADOS = {
+    'ENE': 1,
+    'FEB': 2,
+    'MAR': 3,
+    'ABR': 4,
+    'MAY': 5,
+    'JUN': 6,
+    'JUL': 7,
+    'AGO': 8,
+    'SEP': 9,
+    'OCT': 10,
+    'NOV': 11,
+    'DIC': 12
 }
 
 
-def obtener_clave_orden(mes_str):
-    partes = str(mes_str).split()
-    if len(partes) == 2:
-        mes, año = partes
-        return (int(año), MESES_ORDEN.get(mes.upper(), 0))
-    return (0, 0)
+def obtener_clave_orden(texto):
 
+    if texto is None:
+        return (9999, 99)
+
+    texto = str(texto).strip().upper()
+
+    # Formato: ENERO 2026
+    partes = texto.split()
+
+    if len(partes) == 2:
+
+        mes = partes[0]
+        año = partes[1]
+
+        if mes in MESES_ORDEN:
+            try:
+                return (int(año), MESES_ORDEN[mes])
+            except:
+                pass
+
+    # Formato: ene-26
+    m = re.match(r"^([A-Z]{3})-(\d{2})$", texto)
+
+    if m:
+
+        mes = m.group(1)
+        año = int(m.group(2)) + 2000
+
+        if mes in MESES_ABREVIADOS:
+            return (año, MESES_ABREVIADOS[mes])
+
+    # Formato: 2026-01
+    m = re.match(r"^(\d{4})-(\d{2})$", texto)
+
+    if m:
+        return (int(m.group(1)), int(m.group(2)))
+
+    return (9999, 99)
 
 def _dias_acumulados(mes_nombre):
     DIAS_MES = {
@@ -45,7 +101,6 @@ def _dias_acumulados(mes_nombre):
     }
     partes = str(mes_nombre).upper().split()
     return DIAS_MES.get(partes[0], 30) if partes else 30
-
 
 # ==================== CATÁLOGO EXACTO PARA BALANCE ====================
 CATALOGO_BALANCE = {
@@ -72,7 +127,6 @@ CATALOGO_BALANCE = {
     'Capital_Social': ['301.01.001'],
     'Resultados_Acumulados_Grupos': ['304.01', '304.02']
 }
-
 
 # ==================== MAPEO DE SECCIONES DEL BALANCE ====================
 BALANCE_SECCIONES = {
@@ -106,7 +160,6 @@ BALANCE_SECCIONES = {
     ],
 }
 
-
 # ==================== ESTILOS DE PESTAÑAS ====================
 estilo_tab = {
     'borderBottom': '1px solid #E2E8F0', 'padding': '12px 24px', 'fontWeight': '600',
@@ -120,3 +173,4 @@ estilo_tab_seleccionada = {
     'borderRadius': '8px 8px 0px 0px', 'marginRight': '4px',
     'boxShadow': '0px -2px 5px rgba(0,0,0,0.02)'
 }
+
