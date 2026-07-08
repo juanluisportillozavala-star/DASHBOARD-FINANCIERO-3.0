@@ -94,13 +94,57 @@ def obtener_clave_orden(texto):
     return (9999, 99)
 
 def _dias_acumulados(mes_nombre):
+    
     DIAS_MES = {
-        'ENERO': 30, 'FEBRERO': 60, 'MARZO': 90, 'ABRIL': 120,
-        'MAYO': 150, 'JUNIO': 180, 'JULIO': 210, 'AGOSTO': 240,
-        'SEPTIEMBRE': 270, 'OCTUBRE': 300, 'NOVIEMBRE': 330, 'DICIEMBRE': 360
+        1: 30,
+        2: 60,
+        3: 90,
+        4: 120,
+        5: 150,
+        6: 180,
+        7: 210,
+        8: 240,
+        9: 270,
+        10: 300,
+        11: 330,
+        12: 360
     }
-    partes = str(mes_nombre).upper().split()
-    return DIAS_MES.get(partes[0], 30) if partes else 30
+
+    if mes_nombre is None:
+        return 30
+
+    texto = str(mes_nombre).strip().upper()
+
+    # ============================
+    # FORMATO: ENERO 2026
+    # ============================
+
+    partes = texto.split()
+
+    if len(partes) == 2:
+        mes = partes[0]
+        return DIAS_MES.get(MESES_ORDEN.get(mes, 1), 30)
+
+    # ============================
+    # FORMATO: ENE-26
+    # ============================
+
+    m = re.match(r"^([A-Z]{3})-(\d{2})$", texto)
+
+    if m:
+        mes = m.group(1)
+        return DIAS_MES.get(MESES_ABREVIADOS.get(mes, 1), 30)
+
+    # ============================
+    # FORMATO: 2026-01
+    # ============================
+
+    m = re.match(r"^(\d{4})-(\d{2})$", texto)
+
+    if m:
+        return DIAS_MES.get(int(m.group(2)), 30)
+
+    return 30
 
 # ==================== CATÁLOGO EXACTO PARA BALANCE ====================
 CATALOGO_BALANCE = {
