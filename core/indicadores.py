@@ -10,10 +10,13 @@ y datos directos para el año completo (2025).
 
 import pandas as pd
 
-from core.config import obtener_clave_orden, _dias_acumulados
+from core.config import obtener_clave_orden
 
-
-
+DIAS_POR_MES = {
+    'ENERO': 30, 'FEBRERO': 60, 'MARZO': 90, 'ABRIL': 120,
+    'MAYO': 150, 'JUNIO': 180, 'JULIO': 210, 'AGOSTO': 240,
+    'SEPTIEMBRE': 270, 'OCTUBRE': 300, 'NOVIEMBRE': 330, 'DICIEMBRE': 360
+}
 
 def calcular_indicadores(raw_sorted):
     """
@@ -48,15 +51,9 @@ def calcular_indicadores(raw_sorted):
         cos_acum   = float(row['_costos_acum'])    if pd.notna(row['_costos_acum'])   else 0.0
         comp_mes   = float(row['_compras_mes'])    if pd.notna(row['_compras_mes'])   else 0.0
 
-        texto_mes = str(mes).strip()
-
-        # Si es un año completo (ej. "2025")
-        if texto_mes.isdigit():
-            es_anio = True
-            dias_n = 360
-        else:
-            es_anio = False
-            dias_n = _dias_acumulados(texto_mes)
+        mes_upper = str(mes).upper().split()[0]
+        es_anio   = mes_upper.isdigit()            # "2025" → True, "ENERO" → False
+        dias_n    = 360 if es_anio else DIAS_POR_MES.get(mes_upper, 30)
 
         if es_anio:
             # Año completo (2025): datos directos sin promediar
