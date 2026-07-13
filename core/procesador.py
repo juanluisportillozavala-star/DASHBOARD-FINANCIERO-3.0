@@ -113,16 +113,33 @@ def calcular_otras_cuentas_cobrar(df, grupos):
 
 
 def obtener_compras_mes(df):
-    
+    """
+    Obtiene las compras del periodo (Movimiento Crédito, columna F).
+
+    Prioridad:
+      1. Totalizador de grupo (columna B inicia con 201.01)
+      2. Si no existe, sumar todas las subcuentas 201.01.xxx
+    """
+
+    # Buscar totalizador
+    for i in range(len(df)):
+        codigo = str(df.iat[i, 0]).strip()
+        nombre = str(df.iat[i, 1]).strip()
+
+        if codigo in ("", "nan", "None") and nombre.startswith("201.01"):
+            valor = df.iat[i, 5]
+
+            if pd.notna(valor):
+                return float(valor)
+
+    # Si no existe el totalizador, sumar subcuentas
     total = 0.0
 
     for i in range(len(df)):
+        codigo = str(df.iat[i, 0]).strip()
 
-        codigo = str(df.iat[i,0]).strip()
-
-        if codigo == "201.01" or codigo.startswith("201.01."):
-
-            valor = df.iat[i,5]
+        if codigo.startswith("201.01."):
+            valor = df.iat[i, 5]
 
             if pd.notna(valor):
                 total += float(valor)
