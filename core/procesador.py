@@ -112,37 +112,21 @@ def calcular_otras_cuentas_cobrar(df, grupos):
     return total
 
 
-def obtener_compras_acum(df):
-    """
-    Obtiene el movimiento Crédito (col F = índice 5) de la cuenta 201.01.
-    Prioridad:
-      1. Totalizador de grupo (col[0]=vacío, col[1] empieza con '201.01')
-      2. Código exacto '201.01' en col[0]
-      3. Suma de subcuentas '201.01.xxx'
-    """
-    # Prioridad 1
-    for i in range(len(df)):
-        codigo = str(df.iat[i, 0]).strip()
-        nombre = str(df.iat[i, 1]).strip()
-        if codigo in ('nan', '', 'None') and nombre.startswith('201.01'):
-            v = df.iat[i, 5]
-            if pd.notna(v) and isinstance(v, (int, float)) and float(v) != 0:
-                return float(v)
-    # Prioridad 2
-    for i in range(len(df)):
-        codigo = str(df.iat[i, 0]).strip()
-        if codigo == '201.01':
-            v = df.iat[i, 5]
-            if pd.notna(v) and isinstance(v, (int, float)) and float(v) != 0:
-                return float(v)
-    # Prioridad 3
+def obtener_compras_mes(df):
+    
     total = 0.0
+
     for i in range(len(df)):
-        codigo = str(df.iat[i, 0]).strip()
-        if codigo.startswith('201.01.'):
-            v = df.iat[i, 5]
-            if pd.notna(v) and isinstance(v, (int, float)):
-                total += float(v)
+
+        codigo = str(df.iat[i,0]).strip()
+
+        if codigo == "201.01" or codigo.startswith("201.01."):
+
+            valor = df.iat[i,5]
+
+            if pd.notna(valor):
+                total += float(valor)
+
     return total
 
 
@@ -411,7 +395,7 @@ def procesar_archivo_bytes(content, filename):
     # ──────────────────────────────────────────────────────────────────────────
     # 4. VALORES CRUDOS PARA INDICADORES Y FLUJO
     # ──────────────────────────────────────────────────────────────────────────
-    compras_mes = obtener_compras_acum(df)
+    compras_mes = obtener_compras_mes(df)
     dep_saldo_mes = obtener_saldo_exacto(df, CATALOGO_BALANCE['Depreciacion_Acumulada'])
 
     data_indicadores_raw = {
