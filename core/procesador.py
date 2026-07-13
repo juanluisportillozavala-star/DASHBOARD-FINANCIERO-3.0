@@ -445,16 +445,6 @@ def procesar_archivo_bytes(content, filename):
         '_flujo_util_neta':  utilidad_neta_acum,
     }
 
-    print("="*60)
-    print(filename)
 
-    print("Ingresos:", ingresos_acum)
-    print("Costos:", costos_acum)
-    print("Compras:", compras_mes)
-
-    print("CxC:", cxc)
-    print("Inventario:", inventarios)
-    print("Proveedores:", proveedores)
-    
     return data_acumulada, data_mensual, data_balance, data_indicadores_raw
 
