@@ -15,19 +15,20 @@ def calcular_indicadores(raw_sorted):
     """
     Recibe un DataFrame ordenado cronológicamente con filas de tipo '_IndRaw'.
 
-    Fórmulas:
-    Capital de trabajo      = Activo Circ - Pasivo
+    Fórmulas Corregidas:
+    Capital de trabajo       = Activo Circ - Pasivo
     Razón circulante        = Total Activo / Pasivo
     Prueba ácida            = (Activo Circ - Inventarios) / Pasivo
     Razón endeudamiento     = Pasivo / Total Activo
-    Días CxC                = Promedio(CxC) / Ingresos × Días
-    Días CxP                = Promedio(Proveedores) / Compras × Días
-    Rotación Inventario     = Promedio(Inventarios) / Costos × Días
-    Ciclo del efectivo      = CxC - CxP + Rotación Inventario
+    Días CxC                = Promedio(CxC acumulado) / Ingresos Acumulados × Días Periodo
+    Días CxP                = Promedio(Proveedores acumulado) / Suma(Compras mensuales) × Días Periodo
+    Rotación Inventario     = Promedio(Inventarios acumulado) / Costos Acumulados × Días Periodo
+    Ciclo del efectivo      = Días CxC - Días CxP + Rotación Inventario
     """
 
     indicadores_finales = []
 
+    # Historiales para calcular los promedios y sumas acumuladas del año 2026
     hist_cxc = []
     hist_inv = []
     hist_prov = []
@@ -51,9 +52,8 @@ def calcular_indicadores(raw_sorted):
         anio = row.get("_anio")
 
         # ============================================================
-        # Determinar días acumulados
+        # Determinar días acumulados del periodo (30, 60, 90, etc.)
         # ============================================================
-
         if pd.isna(mes_num):
             es_anio = True
             dias_n = 360
@@ -62,18 +62,16 @@ def calcular_indicadores(raw_sorted):
             dias_n = int(mes_num) * 30
 
         # ============================================================
-        # Promedios
+        # Lógica de Promedios y Sumas Acumuladas
         # ============================================================
-
         if es_anio:
-
+            # Si es el cierre de un año completo (ej. 2025), se toman los valores directos
             prom_cxc = cxc_val
             prom_inv = inv_val
             prom_prov = proveed
             sum_comp = comp_mes
-
         else:
-
+            # Para los meses de 2026, vamos acumulando mes con mes en las listas
             hist_cxc.append(cxc_val)
             hist_inv.append(inv_val)
             hist_prov.append(proveed)
@@ -81,18 +79,19 @@ def calcular_indicadores(raw_sorted):
 
             n = len(hist_cxc)
 
+            # Promedios móviles acumulados (Ene = Ene/1, Feb = (Ene+Feb)/2, Mar = (Ene+Feb+Mar)/3...)
             prom_cxc = sum(hist_cxc) / n
             prom_inv = sum(hist_inv) / n
             prom_prov = sum(hist_prov) / n
 
-            # IMPORTANTE:
-            # Las compras ya vienen acumuladas desde procesador.py
-            sum_comp = comp_mes
+            # CORRECCIÓN AQUÍ: 
+            # Las compras de procesador.py vienen por mes individual. 
+            # Aquí sumamos el histórico acumulado (Ene = Ene, Feb = Ene+Feb, Mar = Ene+Feb+Mar...)
+            sum_comp = sum(hist_comp)
 
         # ============================================================
-        # Indicadores
+        # Cálculo de Indicadores
         # ============================================================
-
         capital_trabajo = act_circ - pasivo
 
         razon_circulante = (
@@ -110,21 +109,25 @@ def calcular_indicadores(raw_sorted):
             if tot_activo else 0
         )
 
+        # 1. Días CxC (Usando promedio acumulado del balance e ingresos acumulados)
         dias_cxc = (
             (prom_cxc / ing_acum) * dias_n
             if ing_acum else 0
         )
 
+        # 2. Días CxP (Usando promedio acumulado de proveedores y la suma acumulada de compras 201.01)
         dias_cxp = (
             (prom_prov / sum_comp) * dias_n
             if sum_comp else 0
         )
 
+        # 3. Rotación de Inventario (Usando promedio acumulado de inventarios y costo de ventas acumulado)
         rotacion_inv = (
             (prom_inv / cos_acum) * dias_n
             if cos_acum else 0
         )
 
+        # Ciclo del Efectivo
         ciclo_efectivo = (
             dias_cxc
             - dias_cxp
@@ -132,20 +135,16 @@ def calcular_indicadores(raw_sorted):
         )
 
         indicadores_finales.append({
-
             "Mes": mes,
             "Tipo_Reporte": "Indicadores",
-
             "Capital de Trabajo": capital_trabajo,
             "Razón Circulante": razon_circulante,
             "Prueba Ácida": prueba_acida,
             "Razón de Endeudamiento": razon_endeudamiento,
-
             "Días CxC": dias_cxc,
             "Días CxP": dias_cxp,
             "Rotación de Inventario": rotacion_inv,
             "Ciclo del Efectivo": ciclo_efectivo
-
         })
 
     return indicadores_finales
