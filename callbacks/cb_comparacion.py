@@ -393,9 +393,14 @@ def registrar_cb_comparacion(app):
 
         DIAS_CONCEPTOS  = {'Días CxC', 'Días CxP', 'Rotación de Inventario', 'Ciclo del Efectivo'}
         PESO_CONCEPTOS  = {'Capital de Trabajo'}
+        LIQUIDEZ_CONCEPTOS = {'Razón Circulante', 'Prueba Ácida', 'Razón de Endeudamiento'}
 
         conceptos = [c for c in df_ind.columns if c != 'Mes']
-        filas_tabla, graf_x, graf_a_vals, graf_b_vals = [], [], [], []
+        filas_tabla = []
+        
+        # Listas separadas para las dos gráficas
+        graf_liq_x, graf_liq_a, graf_liq_b = [], [], []
+        graf_ciclo_x, graf_ciclo_a, graf_ciclo_b = [], [], []
 
         for c in conceptos:
             try:
@@ -407,16 +412,30 @@ def registrar_cb_comparacion(app):
             diff = val_b - val_a
             color_dif = '#10B981' if diff >= 0 else '#EF4444'
 
+            # Formateo para la tabla general (se mantiene unida)
             if c in DIAS_CONCEPTOS:
                 fmt_a   = f"{round(val_a):,}"
                 fmt_b   = f"{round(val_b):,}"
                 fmt_dif = f"{'+' if diff >= 0 else ''}{round(diff):,} días"
                 variacion = f"+{(diff / val_a * 100):,.1f}%" if val_a != 0 else 'N/A'
+                # Agregamos datos a la gráfica de ciclo
+                graf_ciclo_x.append(c)
+                graf_ciclo_a.append(val_a)
+                graf_ciclo_b.append(val_b)
             elif c in PESO_CONCEPTOS:
                 fmt_a   = _fp(val_a)
                 fmt_b   = _fp(val_b)
                 fmt_dif = f"$ +{abs(round(diff)):,}" if diff >= 0 else f"$ -{abs(round(diff)):,}"
                 variacion = f"+{(diff / val_a * 100):,.1f}%" if val_a != 0 else 'N/A'
+            elif c in LIQUIDEZ_CONCEPTOS:
+                fmt_a   = f"{val_a:,.4f}"
+                fmt_b   = f"{val_b:,.4f}"
+                fmt_dif = f"{'+' if diff >= 0 else ''}{diff:,.4f}"
+                variacion = f"+{(diff / val_a * 100):,.1f}%" if val_a != 0 else 'N/A'
+                # Agregamos datos a la gráfica de liquidez
+                graf_liq_x.append(c)
+                graf_liq_a.append(val_a)
+                graf_liq_b.append(val_b)
             else:
                 fmt_a   = f"{val_a:,.4f}"
                 fmt_b   = f"{val_b:,.4f}"
@@ -427,11 +446,8 @@ def registrar_cb_comparacion(app):
                 'Concepto': c, mes_a: fmt_a, mes_b: fmt_b,
                 'Diferencia': fmt_dif, '% Variación': variacion, '_color': color_dif
             })
-            if c not in PESO_CONCEPTOS:
-                graf_x.append(c)
-                graf_a_vals.append(val_a)
-                graf_b_vals.append(val_b)
 
+        # Estilos y creación de la tabla
         style_rows = [{'if': {'row_index': 'odd'}, 'backgroundColor': '#F8FAFC'}]
         for idx, fila in enumerate(filas_tabla):
             style_rows.append({'if': {'row_index': idx, 'column_id': 'Diferencia'},
@@ -449,23 +465,69 @@ def registrar_cb_comparacion(app):
         ]
         tabla = _hacer_tabla(data_tabla, cols_tabla, style_rows)
 
-        fig_comp = go.Figure()
-        fig_comp.add_trace(go.Bar(name=mes_a, x=graf_x, y=graf_a_vals,
+        # ==========================================
+        # GRÁFICA 1: RAZONES DE LIQUIDEZ
+        # ==========================================
+        fig_liq = go.Figure()
+        fig_liq.add_trace(go.Bar(name=mes_a, x=graf_liq_x, y=graf_liq_a,
                                   marker_color='#0B2D5B', marker_line_color='#C9A227', marker_line_width=1.5))
-        fig_comp.add_trace(go.Bar(name=mes_b, x=graf_x, y=graf_b_vals,
+        fig_liq.add_trace(go.Bar(name=mes_b, x=graf_liq_x, y=graf_liq_b,
                                   marker_color='#C9A227', marker_line_color='#0B2D5B', marker_line_width=1.5))
-        fig_comp.update_layout(
-            title={'text': f'Comparación Indicadores: {mes_a}  vs  {mes_b}',
-                   'font': {'size': 16, 'color': '#0B2D5B', 'family': 'Segoe UI'}},
+        fig_liq.update_layout(
             barmode='group', plot_bgcolor='#FFFFFF', paper_bgcolor='#FFFFFF',
-            xaxis={'gridcolor': '#F1F5F9', 'tickangle': -20},
+            xaxis={'gridcolor': '#F1F5F9'},
             yaxis={'gridcolor': '#F1F5F9', 'tickformat': ',.2f'},
             legend={'orientation': 'h', 'y': 1.12, 'x': 0.5, 'xanchor': 'center'},
-            margin={'t': 70, 'b': 80, 'l': 60, 'r': 20}, height=420
+            margin={'t': 40, 'b': 40, 'l': 40, 'r': 20}, height=350
         )
+
+        # ==========================================
+        # GRÁFICA 2: CICLO DEL EFECTIVO (DÍAS)
+        # ==========================================
+        fig_ciclo = go.Figure()
+        fig_ciclo.add_trace(go.Bar(name=mes_a, x=graf_ciclo_x, y=graf_ciclo_a,
+                                  marker_color='#0B2D5B', marker_line_color='#C9A227', marker_line_width=1.5))
+        fig_ciclo.add_trace(go.Bar(name=mes_b, x=graf_ciclo_x, y=graf_ciclo_b,
+                                  marker_color='#C9A227', marker_line_color='#0B2D5B', marker_line_width=1.5))
+        fig_ciclo.update_layout(
+            barmode='group', plot_bgcolor='#FFFFFF', paper_bgcolor='#FFFFFF',
+            xaxis={'gridcolor': '#F1F5F9'},
+            yaxis={'gridcolor': '#F1F5F9', 'tickformat': ',.0f', 'ticksuffix': ' d'},
+            legend={'orientation': 'h', 'y': 1.12, 'x': 0.5, 'xanchor': 'center'},
+            margin={'t': 40, 'b': 40, 'l': 40, 'r': 20}, height=350
+        )
+
+        # Estilos para las pestañas de Dash
+        tab_style = {
+            'borderBottom': '1px solid #E2E8F0',
+            'padding': '12px 24px',
+            'fontWeight': '600',
+            'color': '#64748B',
+            'backgroundColor': '#F8FAFC',
+            'borderRadius': '8px 8px 0px 0px',
+        }
+
+        tab_selected_style = {
+            'borderTop': '3px solid #0B2D5B',
+            'borderBottom': '3px solid #C9A227',
+            'backgroundColor': '#FFFFFF',
+            'color': '#0B2D5B',
+            'fontWeight': '700',
+            'padding': '11px 24px',
+            'borderRadius': '8px 8px 0px 0px',
+        }
+
+        # Contenedor final con la tabla y las pestañas que agrupan las gráficas
         return html.Div([
             html.Div([_titulo_comp(mes_a, mes_b), tabla], style={'marginBottom': '28px'}),
-            dcc.Graph(figure=fig_comp, config={'displayModeBar': False})
+            dcc.Tabs([
+                dcc.Tab(label='Razones de Liquidez', style=tab_style, selected_style=tab_selected_style, children=[
+                    html.Div(dcc.Graph(figure=fig_liq, config={'displayModeBar': False}), style={'padding': '20px', 'border': '1px solid #E2E8F0', 'borderTop': 'none'})
+                ]),
+                dcc.Tab(label='Ciclo del Efectivo', style=tab_style, selected_style=tab_selected_style, children=[
+                    html.Div(dcc.Graph(figure=fig_ciclo, config={'displayModeBar': False}), style={'padding': '20px', 'border': '1px solid #E2E8F0', 'borderTop': 'none'})
+                ]),
+            ], style={'fontFamily': 'Segoe UI, sans-serif'})
         ])
 
     # ════════════════════════════════════════════════════════════════════
