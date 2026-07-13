@@ -1,0 +1,30 @@
+[33mcommit 768e9173df68bd298ee2531b89aef222b4abfcc1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: juanluisportillozavala-star <juanluisportillozavala@gmail.com>
+Date:   Fri Jul 10 14:24:27 2026 -0700
+
+    SE MODIFICO CB_UPLOAD
+
+[1mdiff --git a/callbacks/cb_upload.py b/callbacks/cb_upload.py[m
+[1mindex 0b844f2..6058a96 100644[m
+[1m--- a/callbacks/cb_upload.py[m
+[1m+++ b/callbacks/cb_upload.py[m
+[36m@@ -12,7 +12,7 @@[m [mfrom dash import Input, Output, State, html[m
+ [m
+ from core.config import obtener_clave_orden[m
+ from core.procesador import procesar_archivo_bytes[m
+[31m-from core.indicadores import calcular_tabla_indicadores  # <-- CORREGIDO NOMBRE[m
+[32m+[m[32mfrom core.indicadores import calcular_indicadores  # <-- CAMBIO 1: Nombre correcto importado[m
+ from core.flujo import calcular_flujo[m
+ [m
+ [m
+[36m@@ -52,7 +52,9 @@[m [mdef registrar_cb_upload(app):[m
+         raw_sorted = raw.sort_values(by='Fecha_Orden').reset_index(drop=True)[m
+ [m
+         # ── Calcular Indicadores Financieros ─────────────────────────────────[m
+[31m-        indicadores_finales = calcular_tabla_indicadores(raw_sorted.to_dict(orient='records'))[m
+[32m+[m[32m        # <-- CAMBIO 2: Llamamos a 'calcular_indicadores' y pasamos el DataFrame directo ('raw_sorted')[m
+[32m+[m[32m        # porque la función en indicadores.py usa .iterrows() que requiere un DataFrame.[m
+[32m+[m[32m        indicadores_finales = calcular_indicadores(raw_sorted)[m
+ [m
+         # ── Calcular Flujo de Efectivo ────────────────────────────────────────[m
+         # Usamos el mismo DataFrame ya ordenado cronológicamente por Fecha_Orden[m

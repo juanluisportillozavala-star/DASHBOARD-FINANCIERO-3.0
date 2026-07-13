@@ -13,6 +13,7 @@ import base64
 import io
 import os
 import re
+from datetime import datetime
 
 import pandas as pd
 
@@ -185,27 +186,69 @@ def procesar_archivo_bytes(content, filename):
     data = base64.b64decode(encoded)
     df = pd.read_excel(io.BytesIO(data), header=None)
 
-    # ── Extraer nombre del mes del nombre del archivo ──
-    raw_name = os.path.splitext(os.path.basename(filename))[0]
-    partes_name = re.split(r'[_\-\s]+', raw_name.strip())
-    MESES_VALIDOS = {
-        'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
-        'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
-    }
-    mes_found = None
-    anio_found = None
-    for p in partes_name:
-        if p.upper() in MESES_VALIDOS:
-            mes_found = p.upper()
-        elif p.isdigit() and len(p) == 4:
-            anio_found = p
+    # ─────────────────────────────────────────────────────────────
+    # Detectar automáticamente el período desde el nombre del archivo
+    # Acepta:
+    #   ENERO 2026
+    #   Enero_2026
+    #   ene-26
+    #   feb_26
+    #   dic25
+    # ─────────────────────────────────────────────────────────────
 
-    if mes_found and anio_found:
-        mes_nombre = f"{mes_found} {anio_found}"
-    elif mes_found:
-        mes_nombre = mes_found
-    elif anio_found:
-        mes_nombre = anio_found
+    raw_name = os.path.splitext(os.path.basename(filename))[0]
+    nombre = raw_name.strip().lower()
+
+    meses = {
+        "ene":1, "enero":1,
+        "feb":2, "febrero":2,
+        "mar":3, "marzo":3,
+        "abr":4, "abril":4,
+        "may":5, "mayo":5,
+        "jun":6, "junio":6,
+        "jul":7, "julio":7,
+        "ago":8, "agosto":8,
+        "sep":9, "sept":9, "septiembre":9,
+        "oct":10, "octubre":10,
+        "nov":11, "noviembre":11,
+        "dic":12, "diciembre":12
+    }
+
+    mes_num = None
+    anio = None
+
+    patron = re.search(
+        r'(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|septiembre|oct|octubre|nov|noviembre|dic|diciembre)[\s_-]*(\d{2,4})',
+        nombre
+    )
+
+    if patron:
+        mes_num = meses[patron.group(1)]
+        anio_txt = patron.group(2)
+
+        if len(anio_txt) == 2:
+            anio = 2000 + int(anio_txt)
+        else:
+            anio = int(anio_txt)
+
+    if mes_num is not None and anio is not None:
+    
+        meses_cortos = {
+            1: "ene",
+            2: "feb",
+            3: "mar",
+            4: "abr",
+            5: "may",
+            6: "jun",
+            7: "jul",
+            8: "ago",
+            9: "sep",
+            10: "oct",
+            11: "nov",
+            12: "dic"
+        }
+
+        mes_nombre = f"{meses_cortos[mes_num]}-{str(anio)[2:]}"
     else:
         mes_nombre = raw_name
 
@@ -357,7 +400,14 @@ def procesar_archivo_bytes(content, filename):
         "% Total Capital": capital_contable / total_pasivo_capital if total_pasivo_capital else 0,
         "Total Pasivo y Capital": total_pasivo_capital,
     }
+    # Guardar la fecha real para ordenar cronológicamente
+    fecha_orden = None
 
+    try:
+        if mes_num is not None and anio is not None:
+            fecha_orden = datetime(anio, mes_num, 1)
+    except:
+        pass
     # ──────────────────────────────────────────────────────────────────────────
     # 4. VALORES CRUDOS PARA INDICADORES Y FLUJO
     # ──────────────────────────────────────────────────────────────────────────
@@ -365,7 +415,9 @@ def procesar_archivo_bytes(content, filename):
     dep_saldo_mes = obtener_saldo_exacto(df, CATALOGO_BALANCE['Depreciacion_Acumulada'])
 
     data_indicadores_raw = {
-        'Mes': mes_nombre, 'Tipo_Reporte': '_IndRaw',
+        'Mes': mes_nombre, 
+        '_fecha_orden': fecha_orden,
+        'Tipo_Reporte': '_IndRaw',
         '_cxc':              cxc,
         '_inventarios':      inventarios,
         '_activo_circ':      activo_circulante,
