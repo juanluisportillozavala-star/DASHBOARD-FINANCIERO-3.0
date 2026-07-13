@@ -10,25 +10,6 @@ y datos directos para el año completo.
 
 import pandas as pd
 
-from core.config import obtener_clave_orden
-
-
-# Días acumulados por mes
-DIAS_POR_MES = {
-    "ENE": 30,
-    "FEB": 60,
-    "MAR": 90,
-    "ABR": 120,
-    "MAY": 150,
-    "JUN": 180,
-    "JUL": 210,
-    "AGO": 240,
-    "SEP": 270,
-    "OCT": 300,
-    "NOV": 330,
-    "DIC": 360
-}
-
 
 def calcular_indicadores(raw_sorted):
     """
@@ -56,39 +37,29 @@ def calcular_indicadores(raw_sorted):
 
         mes = row["Mes"]
 
-        cxc_val = float(row["_cxc"]) if pd.notna(row["_cxc"]) else 0
-        inv_val = float(row["_inventarios"]) if pd.notna(row["_inventarios"]) else 0
-        act_circ = float(row["_activo_circ"]) if pd.notna(row["_activo_circ"]) else 0
-        tot_activo = float(row["_total_activo"]) if pd.notna(row["_total_activo"]) else 0
-        pasivo = float(row["_pasivo"]) if pd.notna(row["_pasivo"]) else 0
-        proveed = float(row["_proveedores"]) if pd.notna(row["_proveedores"]) else 0
-        ing_acum = float(row["_ingresos_acum"]) if pd.notna(row["_ingresos_acum"]) else 0
-        cos_acum = float(row["_costos_acum"]) if pd.notna(row["_costos_acum"]) else 0
-        comp_mes = float(row["_compras_mes"]) if pd.notna(row["_compras_mes"]) else 0
+        cxc_val = float(row["_cxc"]) if pd.notna(row["_cxc"]) else 0.0
+        inv_val = float(row["_inventarios"]) if pd.notna(row["_inventarios"]) else 0.0
+        act_circ = float(row["_activo_circ"]) if pd.notna(row["_activo_circ"]) else 0.0
+        tot_activo = float(row["_total_activo"]) if pd.notna(row["_total_activo"]) else 0.0
+        pasivo = float(row["_pasivo"]) if pd.notna(row["_pasivo"]) else 0.0
+        proveed = float(row["_proveedores"]) if pd.notna(row["_proveedores"]) else 0.0
+        ing_acum = float(row["_ingresos_acum"]) if pd.notna(row["_ingresos_acum"]) else 0.0
+        cos_acum = float(row["_costos_acum"]) if pd.notna(row["_costos_acum"]) else 0.0
+        comp_mes = float(row["_compras_mes"]) if pd.notna(row["_compras_mes"]) else 0.0
+
+        mes_num = row.get("_mes_num")
+        anio = row.get("_anio")
 
         # ============================================================
-        # Determinar días acumulados del periodo
-        # Acepta:
-        #   ene-26
-        #   feb_26
-        #   mar26
-        #   2025
+        # Determinar días acumulados
         # ============================================================
 
-        mes_txt = str(mes).strip().upper()
-
-        if mes_txt.isdigit():
+        if pd.isna(mes_num):
             es_anio = True
             dias_n = 360
         else:
             es_anio = False
-
-            abreviatura = (
-                mes_txt.replace("_", "-")
-                       .split("-")[0][:3]
-            )
-
-            dias_n = DIAS_POR_MES.get(abreviatura, 360)
+            dias_n = int(mes_num) * 30
 
         # ============================================================
         # Promedios
@@ -113,7 +84,10 @@ def calcular_indicadores(raw_sorted):
             prom_cxc = sum(hist_cxc) / n
             prom_inv = sum(hist_inv) / n
             prom_prov = sum(hist_prov) / n
-            sum_comp = sum(hist_comp)
+
+            # IMPORTANTE:
+            # Las compras ya vienen acumuladas desde procesador.py
+            sum_comp = comp_mes
 
         # ============================================================
         # Indicadores

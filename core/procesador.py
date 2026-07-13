@@ -418,6 +418,8 @@ def procesar_archivo_bytes(content, filename):
     data_indicadores_raw = {
         'Mes': mes_nombre, 
         '_fecha_orden': fecha_orden,
+        '_mes_num': mes_num,
+        '_anio': anio,
         'Tipo_Reporte': '_IndRaw',
         '_cxc':              cxc,
         '_inventarios':      inventarios,
