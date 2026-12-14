@@ -197,6 +197,26 @@ def registrar_cb_vistas(app):
         ]
         mes_cols = [c for c in display_df.columns if c != 'Concepto']
 
+        # Indicadores: insertar una columna de Variación después de cada mes,
+        # replicando el formato Importe/Variación del Excel. La variación se mide
+        # contra el período base (la primera columna, normalmente 2025), igual que
+        # la fórmula del Excel (=+D-$C).
+        if tab == 'indicadores' and mes_cols:
+            base_col = mes_cols[0]
+            base_num = pd.to_numeric(display_df[base_col], errors='coerce')
+            orden = ['Concepto']
+            for k, mcol in enumerate(mes_cols):
+                vcol = f'{mcol} Var'
+                if k == 0:
+                    display_df[vcol] = None          # el período base no tiene variación
+                else:
+                    display_df[vcol] = (
+                        pd.to_numeric(display_df[mcol], errors='coerce') - base_num
+                    )
+                orden.extend([mcol, vcol])
+            display_df = display_df[orden]
+            mes_cols = [c for c in display_df.columns if c != 'Concepto']
+
         for col in mes_cols:
             display_df[col] = display_df[col].astype(object)
 
@@ -230,7 +250,17 @@ def registrar_cb_vistas(app):
         # Definir columnas de la tabla
         columns_table = []
         for c in display_df.columns:
-            if c == 'Concepto':
+            if tab == 'indicadores':
+                # Encabezado de dos niveles: mes arriba, Importe/Variación abajo
+                if c == 'Concepto':
+                    columns_table.append({"name": ["", "Indicador"], "id": c, "type": "text"})
+                elif c.endswith(' Var'):
+                    columns_table.append({"name": [c[:-4], "Variación"], "id": c,
+                                          "type": "text", "presentation": "markdown"})
+                else:
+                    columns_table.append({"name": [c, "Importe"], "id": c,
+                                          "type": "text", "presentation": "markdown"})
+            elif c == 'Concepto':
                 columns_table.append({"name": "Concepto", "id": c, "type": "text"})
             else:
                 columns_table.append({"name": c, "id": c, "type": "text", "presentation": "markdown"})

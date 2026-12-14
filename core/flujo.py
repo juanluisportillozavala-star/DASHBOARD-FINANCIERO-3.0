@@ -107,6 +107,10 @@ def calcular_flujo(raw_sorted):
         flujo_neto  = flujo_op_inv + flujo_financ
         saldo_final = flujo_neto + base_efectivo
 
+        # Amarre: saldo bancos = efectivo real del período; diferencia debe ≈ 0.
+        saldo_bancos = _f('_flujo_efectivo')
+        diferencia   = saldo_final - saldo_bancos
+
         flujo_finales.append({
             'Mes': mes, 'Tipo_Reporte': 'Flujo',
             'Utilidad (pérdida) neta':                                 util_neta,
@@ -129,6 +133,8 @@ def calcular_flujo(raw_sorted):
             'Flujo de efectivo neto':                                  flujo_neto,
             'Saldo al inicio':                                         base_efectivo,
             'Saldo final':                                             saldo_final,
+            'Saldo bancos':                                            saldo_bancos,
+            'Diferencia':                                              diferencia,
         })
 
     return flujo_finales
@@ -225,6 +231,10 @@ def calcular_flujo_mensual(raw_sorted):
         saldo_inicio = _p('_flujo_efectivo')      # efectivo del mes anterior
         saldo_final  = flujo_neto + saldo_inicio
 
+        # Amarre: saldo bancos = efectivo real del período; diferencia debe ≈ 0.
+        saldo_bancos = _f('_flujo_efectivo')
+        diferencia   = saldo_final - saldo_bancos
+
         flujo_finales.append({
             'Mes': mes, 'Tipo_Reporte': 'Flujo Mensual',
             'Utilidad (pérdida) neta':                                 util_neta,
@@ -247,6 +257,8 @@ def calcular_flujo_mensual(raw_sorted):
             'Flujo de efectivo neto':                                  flujo_neto,
             'Saldo al inicio':                                         saldo_inicio,
             'Saldo final':                                             saldo_final,
+            'Saldo bancos':                                            saldo_bancos,
+            'Diferencia':                                              diferencia,
         })
 
     return flujo_finales

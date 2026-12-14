@@ -196,6 +196,7 @@ def crear_layout(app):
                         id='main-table', page_size=50,
                         fixed_columns={'headers': True, 'data': 1},
                         fixed_rows={'headers': True},
+                        merge_duplicate_headers=True,
                         markdown_options={"html": True},
                         style_table={
                             'width': '100%', 'minWidth': '100%',
