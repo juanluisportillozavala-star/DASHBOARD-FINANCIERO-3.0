@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objs as go
 from dash import Input, Output, State, html, dcc, dash_table
 
-from core.config import BALANCE_SECCIONES, obtener_clave_orden
+from core.config import BALANCE_SECCIONES, obtener_clave_orden, interpretar_mes
 
 
 # ── Constantes de formato ────────────────────────────────────────────────────
@@ -198,20 +198,26 @@ def registrar_cb_vistas(app):
         mes_cols = [c for c in display_df.columns if c != 'Concepto']
 
         # Indicadores: insertar una columna de Variación después de cada mes,
-        # replicando el formato Importe/Variación del Excel. La variación se mide
-        # contra el período base (la primera columna, normalmente 2025), igual que
-        # la fórmula del Excel (=+D-$C).
+        # replicando el formato Importe/Variación del Excel. La variación de cada
+        # mes se mide contra el CIERRE DEL AÑO ANTERIOR (2026 vs cierre 2025,
+        # 2027 vs cierre 2026, etc.). Para el año más antiguo no hay base previa.
         if tab == 'indicadores' and mes_cols:
-            base_col = mes_cols[0]
-            base_num = pd.to_numeric(display_df[base_col], errors='coerce')
+            anio_de = {c: interpretar_mes(c)[1] for c in mes_cols}
+            # cierre de cada año = su última columna (mes_cols va en orden cronológico)
+            cierre_col = {}
+            for c in mes_cols:
+                cierre_col[anio_de[c]] = c
             orden = ['Concepto']
-            for k, mcol in enumerate(mes_cols):
+            for mcol in mes_cols:
                 vcol = f'{mcol} Var'
-                if k == 0:
-                    display_df[vcol] = None          # el período base no tiene variación
+                a = anio_de[mcol]
+                base_col = cierre_col.get(a - 1) if a is not None else None
+                if base_col is None:
+                    display_df[vcol] = None           # sin cierre del año anterior
                 else:
                     display_df[vcol] = (
-                        pd.to_numeric(display_df[mcol], errors='coerce') - base_num
+                        pd.to_numeric(display_df[mcol], errors='coerce')
+                        - pd.to_numeric(display_df[base_col], errors='coerce')
                     )
                 orden.extend([mcol, vcol])
             display_df = display_df[orden]

@@ -1,6 +1,7 @@
 flask
-dash
+dash>=2.9
 pandas
 plotly
 openpyxl
 gunicorn
+supabase

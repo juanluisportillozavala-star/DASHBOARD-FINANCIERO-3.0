@@ -4,7 +4,8 @@ flujo.py
 Cálculo del Estado de Flujo de Efectivo (método indirecto).
 
 Metodología:
-  - Período base = primer período cargado (generalmente 2025, el de menor fecha)
+  - Período base = cierre del año anterior (2026 se compara vs cierre 2025,
+    2027 vs cierre 2026, etc.). El año más antiguo usa su propia apertura.
   - Variaciones acumuladas vs período base:
       Activos  → variación = -(saldo_mes - saldo_base)   [aumento de activo usa efectivo]
       Pasivos  → variación = +(saldo_mes - saldo_base)   [aumento de pasivo libera efectivo]
@@ -29,33 +30,46 @@ def calcular_flujo(raw_sorted):
     if raw_sorted.empty:
         return flujo_finales
 
-    # Período base: primer registro (menor fecha = 2025 o primer mes cargado)
-    base_row = raw_sorted.iloc[0]
+    # Cierre de cada año = su última fila (el DataFrame viene ordenado ascendente,
+    # así que la última asignación por año queda con la fila de mayor fecha).
+    filas = [r for _, r in raw_sorted.iterrows()]
+    cierre_anio = {}
+    for r in filas:
+        cierre_anio[r.get('_anio')] = r
+    primera = filas[0]
 
-    def _b(k):
-        return float(base_row[k]) if pd.notna(base_row.get(k)) else 0.0
+    for row in filas:
+        mes  = row['Mes']
+        anio = row.get('_anio')
 
-    base_efectivo    = _b('_flujo_efectivo')
-    base_dep         = _b('_flujo_dep')
-    base_cxc         = _b('_flujo_cxc')
-    base_imp_rec     = _b('_flujo_imp_recuperar')
-    base_otras_cxc   = _b('_flujo_otras_cxc')
-    base_inv         = _b('_flujo_inv')
-    base_eq_comp     = _b('_flujo_eq_comp')
-    base_prov        = _b('_flujo_prov')
-    base_acreedores  = _b('_flujo_acreedores')
-    base_imp_pagar   = _b('_flujo_imp_pagar')
-    base_otros_pas   = _b('_flujo_otros_pas')
-    base_cap_social  = _b('_flujo_cap_social')
-    base_credito_banc = _b('_flujo_credito_banc')
-    base_res_acum    = _b('_flujo_res_acum')
-    base_util_neta   = _b('_flujo_util_neta')   # resultado del año base (2025)
+        # Período base = cierre del año anterior (2026 vs cierre 2025, 2027 vs
+        # cierre 2026, etc.). Si no existe (año más antiguo cargado), se usa el
+        # propio período de apertura.
+        base_row = cierre_anio.get(anio - 1) if pd.notna(anio) else None
+        if base_row is None:
+            base_row = primera
 
-    for _, row in raw_sorted.iterrows():
-        mes = row['Mes']
+        def _f(k, r=row):
+            return float(r[k]) if pd.notna(r.get(k)) else 0.0
 
-        def _f(k):
-            return float(row[k]) if pd.notna(row.get(k)) else 0.0
+        def _b(k, r=base_row):
+            return float(r[k]) if pd.notna(r.get(k)) else 0.0
+
+        base_efectivo    = _b('_flujo_efectivo')
+        base_dep         = _b('_flujo_dep')
+        base_cxc         = _b('_flujo_cxc')
+        base_imp_rec     = _b('_flujo_imp_recuperar')
+        base_otras_cxc   = _b('_flujo_otras_cxc')
+        base_inv         = _b('_flujo_inv')
+        base_eq_comp     = _b('_flujo_eq_comp')
+        base_prov        = _b('_flujo_prov')
+        base_acreedores  = _b('_flujo_acreedores')
+        base_imp_pagar   = _b('_flujo_imp_pagar')
+        base_otros_pas   = _b('_flujo_otros_pas')
+        base_cap_social  = _b('_flujo_cap_social')
+        base_credito_banc = _b('_flujo_credito_banc')
+        base_res_acum    = _b('_flujo_res_acum')
+        base_util_neta   = _b('_flujo_util_neta')   # resultado del año base
 
         # ── Utilidad neta y Depreciación & Amortización ───────────────────────
         util_neta = _f('_flujo_util_neta')

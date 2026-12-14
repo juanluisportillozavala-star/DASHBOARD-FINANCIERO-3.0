@@ -414,6 +414,9 @@ def crear_layout(app):
         ], style={'padding': '20px 15px 0 15px', 'display': 'none'}),
 
         # ── ALMACÉN DE DATOS ─────────────────────────────────────────────────────
-        dcc.Store(id='df-store')
+        dcc.Store(id='df-store'),
+
+        # Dispara una sola vez al cargar la página para leer los datos de Supabase.
+        dcc.Interval(id='load-trigger', interval=400, n_intervals=0, max_intervals=1),
 
     ], style={'width': '100%', 'maxWidth': '100%', 'margin': '0', 'boxSizing': 'border-box'})
