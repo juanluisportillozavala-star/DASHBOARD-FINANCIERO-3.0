@@ -146,6 +146,8 @@ def crear_layout(app):
                     style=estilo_tab, selected_style=estilo_tab_seleccionada),
             dcc.Tab(label='Flujo de Efectivo', value='flujo',
                     style=estilo_tab, selected_style=estilo_tab_seleccionada),
+            dcc.Tab(label='Flujo de Efectivo Mensual', value='flujo_mensual',
+                    style=estilo_tab, selected_style=estilo_tab_seleccionada),
         ], style={'margin': '0 15px'}),
 
         # ── SUB-SECCIONES DEL BALANCE ────────────────────────────────────────────
@@ -414,4 +416,3 @@ def crear_layout(app):
         dcc.Store(id='df-store')
 
     ], style={'width': '100%', 'maxWidth': '100%', 'margin': '0', 'boxSizing': 'border-box'})
-

@@ -12,7 +12,7 @@ from dash import Input, Output, State, html
 from core.config import obtener_clave_orden
 from core.procesador import procesar_archivo_bytes
 from core.indicadores import calcular_indicadores
-from core.flujo import calcular_flujo
+from core.flujo import calcular_flujo, calcular_flujo_mensual
 
 
 def registrar_cb_upload(app):
@@ -81,6 +81,12 @@ def registrar_cb_upload(app):
         flujo_finales = calcular_flujo(raw)
 
         # ==========================================================
+        # Flujo de efectivo MENSUAL (mes vs mes)
+        # ==========================================================
+
+        flujo_mensual_finales = calcular_flujo_mensual(raw)
+
+        # ==========================================================
         # Ensamblar DataFrame final
         # ==========================================================
 
@@ -94,8 +100,14 @@ def registrar_cb_upload(app):
             else pd.DataFrame()
         )
 
+        df_flu_mensual = (
+            pd.DataFrame(flujo_mensual_finales)
+            if flujo_mensual_finales
+            else pd.DataFrame()
+        )
+
         df = pd.concat(
-            [df_sin_raw, df_ind, df_flu],
+            [df_sin_raw, df_ind, df_flu, df_flu_mensual],
             ignore_index=True
         )
 

@@ -257,7 +257,9 @@ def procesar_archivo_bytes(content, filename):
     # ──────────────────────────────────────────────────────────────────────────
     # 1. ESTADO DE RESULTADOS (ACUMULADO)
     # ──────────────────────────────────────────────────────────────────────────
-    ingresos_acum = obtener_valor(df, "4 Ingresos", 7) + obtener_704_04(df, 7)
+    # NOTA: 704.04 (utilidad en venta de activo / otros productos) NO va en Ingresos.
+    # Igual que el Excel de referencia, se incluye en Productos Financieros (ver abajo).
+    ingresos_acum = obtener_valor(df, "4 Ingresos", 7)
     costos_acum = obtener_valor(df, "5 Costos", 6)
     gastos_gen_acum = (
         obtener_valor(df, "6 Gastos generales", 6)
@@ -271,7 +273,10 @@ def procesar_archivo_bytes(content, filename):
         obtener_valor(df, "701.01 Pérdida cambiaria", 6)
         + obtener_valor(df, "701.04 Intereses a cargo bancario nacional", 6)
     )
-    prod_fin_acum = obtener_valor(df, "702.01 Utilidad cambiaria", 7)
+    prod_fin_acum = (
+        obtener_valor(df, "702.01 Utilidad cambiaria", 7)
+        + obtener_704_04(df, 7)
+    )
 
     utilidad_neta_acum = utilidad_operacion_acum - gastos_fin_acum + prod_fin_acum
 
@@ -297,10 +302,8 @@ def procesar_archivo_bytes(content, filename):
     # ──────────────────────────────────────────────────────────────────────────
     # 2. ESTADO DE RESULTADOS (MENSUAL)
     # ──────────────────────────────────────────────────────────────────────────
-    ingresos_mes = (
-        obtener_movimiento_neto(df, "4 Ingresos", es_acreedora=True)
-        + obtener_704_04_neto(df, es_acreedora=True)
-    )
+    # 704.04 se excluye de Ingresos; se suma a Productos Financieros (ver abajo).
+    ingresos_mes = obtener_movimiento_neto(df, "4 Ingresos", es_acreedora=True)
     costos_mes = obtener_movimiento_neto(df, "5 Costos", es_acreedora=False)
     gastos_gen_mes = (
         obtener_movimiento_neto(df, "6 Gastos generales", es_acreedora=False)
@@ -314,7 +317,10 @@ def procesar_archivo_bytes(content, filename):
         obtener_movimiento_neto(df, "701.01 Pérdida cambiaria", es_acreedora=False)
         + obtener_movimiento_neto(df, "701.04 Intereses a cargo bancario nacional", es_acreedora=False)
     )
-    prod_fin_mes = obtener_movimiento_neto(df, "702.01 Utilidad cambiaria", es_acreedora=True)
+    prod_fin_mes = (
+        obtener_movimiento_neto(df, "702.01 Utilidad cambiaria", es_acreedora=True)
+        + obtener_704_04_neto(df, es_acreedora=True)
+    )
 
     utilidad_neta_mes = utilidad_operacion_mes - gastos_fin_mes + prod_fin_mes
 
@@ -355,10 +361,14 @@ def procesar_archivo_bytes(content, filename):
     total_activo = activo_circulante + activo_fijo
 
     proveedores = obtener_saldo_exacto(df, CATALOGO_BALANCE['Proveedores'], es_acreedora=True)
+    creditos_bancarios = obtener_saldo_exacto(df, CATALOGO_BALANCE['Creditos_Bancarios'], es_acreedora=True)
     acreedores_diversos = obtener_saldo_exacto(df, CATALOGO_BALANCE['Acreedores_Diversos'], es_acreedora=True)
     imp_pagar = obtener_saldo_exacto(df, CATALOGO_BALANCE['Impuestos_por_Pagar'], es_acreedora=True)
     otros_pasivos = obtener_saldo_exacto(df, CATALOGO_BALANCE['Otros_Pasivos'], es_acreedora=True)
-    pasivo_circulante = proveedores + acreedores_diversos + imp_pagar + otros_pasivos
+    pasivo_circulante = (
+        proveedores + creditos_bancarios + acreedores_diversos
+        + imp_pagar + otros_pasivos
+    )
 
     capital_social = obtener_saldo_exacto(df, CATALOGO_BALANCE['Capital_Social'], es_acreedora=True)
     utilidad_ejercicio = utilidad_neta_acum
@@ -387,6 +397,8 @@ def procesar_archivo_bytes(content, filename):
         "Total Activo": total_activo,
         "Proveedores": proveedores,
         "% Proveedores": proveedores / total_pasivo_capital if total_pasivo_capital else 0,
+        "Créditos Bancarios": creditos_bancarios,
+        "% Créditos Banc.": creditos_bancarios / total_pasivo_capital if total_pasivo_capital else 0,
         "Acreedores Diversos": acreedores_diversos,
         "% Acreedores Div.": acreedores_diversos / total_pasivo_capital if total_pasivo_capital else 0,
         "Impuestos por Pagar": imp_pagar,
@@ -432,19 +444,22 @@ def procesar_archivo_bytes(content, filename):
         '_costos_acum':      costos_acum,
         '_compras_mes':      compras_mes,
         # Valores para Flujo de Efectivo (por concepto del catálogo)
-        '_flujo_efectivo':   efectivo,
-        '_flujo_cxc':        cxc,
-        '_flujo_otras_cxc':  otras_cxc,
-        '_flujo_inv':        inventarios,
-        '_flujo_dep':        dep_saldo_mes,
-        '_flujo_eq_comp':    eq_computo,
-        '_flujo_prov':       proveedores,
-        '_flujo_imp_pagar':  imp_pagar,
-        '_flujo_otros_pas':  otros_pasivos,
-        '_flujo_cap_social': capital_social,
-        '_flujo_util_neta':  utilidad_neta_acum,
+        '_flujo_efectivo':     efectivo,
+        '_flujo_cxc':          cxc,
+        '_flujo_imp_recuperar': imp_recuperar,
+        '_flujo_otras_cxc':    otras_cxc,
+        '_flujo_inv':          inventarios,
+        '_flujo_dep':          dep_saldo_mes,
+        '_flujo_eq_comp':      eq_computo,
+        '_flujo_prov':         proveedores,
+        '_flujo_credito_banc': creditos_bancarios,
+        '_flujo_acreedores':   acreedores_diversos,
+        '_flujo_imp_pagar':    imp_pagar,
+        '_flujo_otros_pas':    otros_pasivos,
+        '_flujo_cap_social':   capital_social,
+        '_flujo_res_acum':     res_acumulados,
+        '_flujo_util_neta':    utilidad_neta_acum,
     }
 
 
     return data_acumulada, data_mensual, data_balance, data_indicadores_raw
-

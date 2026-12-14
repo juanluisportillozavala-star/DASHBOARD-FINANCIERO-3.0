@@ -66,7 +66,8 @@ def _leer_df(df_json):
 def _tipo_de_tab(tab):
     mapa = {
         'acumulado': 'Acumulado', 'mensual': 'Mensual',
-        'balance': 'Balance', 'indicadores': 'Indicadores', 'flujo': 'Flujo'
+        'balance': 'Balance', 'indicadores': 'Indicadores', 'flujo': 'Flujo',
+        'flujo_mensual': 'Flujo Mensual'
     }
     return mapa.get(tab, 'Acumulado')
 
@@ -108,7 +109,7 @@ def registrar_cb_vistas(app):
 
         if tab == 'balance':
             default_metric = 'Total Activo'
-        elif tab in ('indicadores', 'flujo'):
+        elif tab in ('indicadores', 'flujo', 'flujo_mensual'):
             default_metric = columnas_disponibles[0] if columnas_disponibles else None
         else:
             default_metric = (
@@ -274,4 +275,3 @@ def registrar_cb_vistas(app):
             })
 
         return columns_table, display_df.to_dict('records'), graph, style_data_cond
-

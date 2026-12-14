@@ -187,6 +187,8 @@ CATALOGO_BALANCE = {
     'Depreciacion_Acumulada': ['171.03.001', '171.03.002', '171.05.001'],
 
     'Proveedores': ['201.01.001'],
+    # Crédito revolvente / documentos por pagar bancarios (préstamo con el banco).
+    'Creditos_Bancarios': ['202.01.001'],
     'Acreedores_Diversos': ['201.03.001', '205.02.001', '205.06.002'],
     'Impuestos_por_Pagar': [
         '208.01.001', '209.01.001', '209.01.002', '213.01.001',
@@ -218,6 +220,7 @@ BALANCE_SECCIONES = {
     ],
     'pasivo_circulante': [
         'Proveedores', '% Proveedores',
+        'Créditos Bancarios', '% Créditos Banc.',
         'Acreedores Diversos', '% Acreedores Div.',
         'Impuestos por Pagar', '% Imp. Pagar',
         'Otros Pasivos', '% Otros Pasivos',
