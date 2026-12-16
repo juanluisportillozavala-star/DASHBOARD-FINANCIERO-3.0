@@ -15,6 +15,20 @@ from dash import Input, Output, State, html, dcc, dash_table
 from core.config import BALANCE_SECCIONES, obtener_clave_orden, interpretar_mes
 
 
+# Estilos de la tabla según cuántos meses se muestren.
+# Con un solo mes se ajusta al contenido y se centra (no se estira a lo ancho).
+_FIXED_NORMAL = {'headers': True, 'data': 1}
+_FIXED_COMPACTO = {'headers': True, 'data': 0}
+_STYLE_TABLE_NORMAL = {
+    'width': '100%', 'minWidth': '100%',
+    'overflowX': 'auto', 'maxHeight': '600px', 'overflowY': 'auto'
+}
+_STYLE_TABLE_COMPACTO = {
+    'width': 'auto', 'maxWidth': '640px', 'margin': '0 auto',
+    'overflowX': 'auto', 'maxHeight': '600px', 'overflowY': 'auto'
+}
+
+
 # ── Constantes de formato ────────────────────────────────────────────────────
 
 FLUJO_CONCEPTOS = {
@@ -125,6 +139,8 @@ def registrar_cb_vistas(app):
         Output('main-table', 'data'),
         Output('graph-container', 'children'),
         Output('main-table', 'style_data_conditional'),
+        Output('main-table', 'style_table'),
+        Output('main-table', 'fixed_columns'),
         Input('df-store', 'data'),
         Input('report-tab', 'value'),
         Input('balance-subtab', 'value'),
@@ -139,7 +155,7 @@ def registrar_cb_vistas(app):
         if not df_json:
             return [], [], html.Div(
                 'Esperando carga...', style={'textAlign': 'center', 'color': '#64748B', 'padding': '20px'}
-            ), []
+            ), [], _STYLE_TABLE_NORMAL, _FIXED_NORMAL
 
         df = _leer_df(df_json)
         filtro_tipo = _tipo_de_tab(tab)
@@ -152,7 +168,12 @@ def registrar_cb_vistas(app):
         if df.empty:
             return [], [], html.Div(
                 'Sin datos con los filtros actuales.', style={'color': '#EF4444', 'textAlign': 'center'}
-            ), []
+            ), [], _STYLE_TABLE_NORMAL, _FIXED_NORMAL
+
+        # Con un solo mes la tabla se compacta y se centra.
+        compacto = (df['Mes'].nunique() == 1)
+        estilo_tabla = _STYLE_TABLE_COMPACTO if compacto else _STYLE_TABLE_NORMAL
+        fixed_cols = _FIXED_COMPACTO if compacto else _FIXED_NORMAL
 
         # Ordenar por mes
         df['_sort_key'] = df['Mes'].apply(obtener_clave_orden)
@@ -310,4 +331,5 @@ def registrar_cb_vistas(app):
                 'color': '#64748B', 'fontStyle': 'italic', 'backgroundColor': '#F1F5F9'
             })
 
-        return columns_table, display_df.to_dict('records'), graph, style_data_cond
+        return (columns_table, display_df.to_dict('records'), graph,
+                style_data_cond, estilo_tabla, fixed_cols)
